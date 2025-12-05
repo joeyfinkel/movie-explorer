@@ -1,6 +1,6 @@
 import type { FavoriteMovie } from './types';
 
-const FAVORITES_KEY = 'movie-explorer-favorites';
+export const FAVORITES_KEY = 'movie-explorer-favorites';
 
 export function getFavorites(): FavoriteMovie[] {
   if (typeof window === 'undefined') return [];
@@ -23,7 +23,7 @@ export function saveFavorites(favorites: FavoriteMovie[]): void {
   }
 }
 
-export function addFavorite(id: number, rating = 3, note = ''): void {
+export function addFavorite(id: number, rating = 3, note = '') {
   const favorites = getFavorites();
   const existing = favorites.find((value) => value.id === id);
 
@@ -44,7 +44,7 @@ export function addFavorite(id: number, rating = 3, note = ''): void {
   saveFavorites(favorites);
 }
 
-export function removeFavorite(movieId: number): void {
+export function removeFavorite(movieId: number) {
   const favorites = getFavorites();
   const filtered = favorites.filter((value) => value.id !== movieId);
 

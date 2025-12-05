@@ -5,7 +5,13 @@ import { MovieDetailsModal } from '@/components/movie-details';
 import { SearchBar } from '@/components/search-bar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebounce } from '@/hooks/use-debounce';
-import { getFavorites, isFavorite } from '@/lib/favorites';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import {
+  addFavorite,
+  FAVORITES_KEY,
+  getFavorites,
+  isFavorite,
+} from '@/lib/favorites';
 import type { Movie } from '@/lib/types';
 import { useQuery } from '@tanstack/react-query';
 import { Film, Heart } from 'lucide-react';
@@ -15,13 +21,17 @@ import {
   useQueryState,
   useQueryStates,
 } from 'nuqs';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentPropsWithRef } from 'react';
 
 export default function HomePage() {
   const [{ id, movie }, setParams] = useQueryStates({
     movie: parseAsString.withDefault(''),
     id: parseAsInteger,
   });
+  const [favorites, setFavorites] = useLocalStorage(
+    FAVORITES_KEY,
+    getFavorites()
+  );
   const [refreshKey, setRefreshKey] = useState(0);
 
   const debouncedQuery = useDebounce(movie);
@@ -54,7 +64,6 @@ export default function HomePage() {
     setRefreshKey((prev) => prev + 1);
   };
 
-  const favorites = getFavorites();
   const movies = (data?.results || []) as Array<Movie>;
   const hasSearched = debouncedQuery.length > 0;
 
@@ -63,6 +72,30 @@ export default function HomePage() {
       setParams((p) => ({ ...p, id: null }));
     }
   }, [movie, setParams]);
+
+  function onFavoriteChange(
+    options: Parameters<
+      ComponentPropsWithRef<typeof MovieCard>['onFavoriteChange']
+    >[0]
+  ) {
+    const { id, isFavorite } = options;
+    
+    setFavorites((prev) => {
+      if (isFavorite) {
+        return [
+          ...prev,
+          {
+            addedAt: Date.now(),
+            id,
+            note: '',
+            rating: 3,
+          },
+        ];
+      }
+
+      return prev.filter((value) => value.id !== id);
+    });
+  }
 
   return (
     <div className='min-h-screen bg-background'>
@@ -139,6 +172,7 @@ export default function HomePage() {
                     key={movie.id}
                     movie={movie}
                     onClick={() => handleMovieClick(movie.id)}
+                    onFavoriteChange={onFavoriteChange}
                   />
                 ))}
               </div>
@@ -166,6 +200,7 @@ export default function HomePage() {
                         key={id}
                         movie={movie}
                         onClick={() => handleMovieClick(id)}
+                        onFavoriteChange={onFavoriteChange}
                       />
                     )
                   );

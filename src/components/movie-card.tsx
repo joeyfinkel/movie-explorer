@@ -12,9 +12,14 @@ import { useDeferredValue, useState } from 'react';
 interface MovieCardProps {
   movie: Movie;
   onClick: () => void;
+  onFavoriteChange: (options: { isFavorite: boolean; id: number }) => void;
 }
 
-export function MovieCard({ movie, onClick }: MovieCardProps) {
+export function MovieCard({
+  movie,
+  onClick,
+  onFavoriteChange,
+}: MovieCardProps) {
   const favorite = getFavorite(movie.id);
   const [isFavorite, setIsFavorite] = useState(favorite?.id === movie.id);
 
@@ -30,9 +35,11 @@ export function MovieCard({ movie, onClick }: MovieCardProps) {
     if (isFavorite) {
       setIsFavorite(false);
       removeFavorite(movie.id);
+      onFavoriteChange({ id: movie.id, isFavorite: false });
     } else {
       setIsFavorite(true);
       addFavorite(movie.id);
+      onFavoriteChange({ id: movie.id, isFavorite: true });
     }
   }
 
