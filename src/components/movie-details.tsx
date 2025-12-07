@@ -1,37 +1,55 @@
 'use client';
 
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  addFavorite,
+  favoritesStore,
+  isFavorite as isMovieFavorite,
+  removeFavorite,
+  updateFavorite,
+} from '@/lib/favorites';
 import type { MovieDetails } from '@/lib/types';
-import { Star, Heart, Clock } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useStore } from '@tanstack/react-store';
+import { Clock, Heart, Star } from 'lucide-react';
 import Image from 'next/image';
-import { addFavorite, removeFavorite, getFavorite } from '@/lib/favorites';
+import { useState } from 'react';
 
 interface MovieDetailsModalProps {
   movieId: number | null;
   isOpen: boolean;
+  isFavorite?: boolean;
   onClose: () => void;
-  onFavoriteChange: () => void;
+  onFavoriteChange: (options: { isFavorite: boolean; id: number }) => void;
 }
 
 export function MovieDetailsModal({
   movieId,
   isOpen,
+  isFavorite: isDefaultFavorite,
   onClose,
   onFavoriteChange,
 }: MovieDetailsModalProps) {
-  const [rating, setRating] = useState(3);
-  const [note, setNote] = useState('');
-  const [favorite, setFavorite] = useState(false);
+  const favorite = useStore(favoritesStore, (prev) =>
+    prev.find(({ id }) => id === movieId)
+  );
+  const [isFavorite, setIsFavorite] = useState(() => {
+    if (isDefaultFavorite !== undefined) {
+      return isDefaultFavorite;
+    }
+
+    return movieId ? isMovieFavorite(movieId) : false;
+  });
+  const rating = favorite?.rating ?? 3;
+  const note = favorite?.note ?? '';
 
   const {
     data: movie,
@@ -56,26 +74,29 @@ export function MovieDetailsModal({
       return;
     }
 
-    if (favorite) {
+    if (isFavorite) {
       removeFavorite(movie.id);
-      setFavorite(false);
-      setRating(3);
-      setNote('');
+      setIsFavorite(false);
     } else {
-      addFavorite(movie.id, rating, note);
-      setFavorite(true);
+      addFavorite({
+        addedAt: Date.now(),
+        id: movie.id,
+        note: '',
+        rating: 3,
+      });
+      setIsFavorite(true);
     }
-    
-    onFavoriteChange();
+
+    onFavoriteChange({ isFavorite, id: movie.id });
   };
 
   const handleSaveFavorite = () => {
-    if (!movie || !favorite) {
+    if (!movie || !isFavorite) {
       return;
     }
 
-    addFavorite(movie.id, rating, note);
-    onFavoriteChange();
+    setIsFavorite((prev) => !prev);
+    onFavoriteChange({ isFavorite, id: movie.id });
   };
 
   const posterUrl = movie?.poster_path
@@ -150,15 +171,17 @@ export function MovieDetailsModal({
                   <div className='flex items-center justify-between'>
                     <Button
                       onClick={handleToggleFavorite}
-                      variant={favorite ? 'default' : 'outline'}
+                      variant={isFavorite ? 'default' : 'outline'}
                       className='gap-2'
                     >
-                      <Heart className={favorite ? 'fill-current' : ''} />
-                      {favorite ? 'Remove from Favorites' : 'Add to Favorites'}
+                      <Heart className={isFavorite ? 'fill-current' : ''} />
+                      {isFavorite
+                        ? 'Remove from Favorites'
+                        : 'Add to Favorites'}
                     </Button>
                   </div>
 
-                  {favorite && (
+                  {isFavorite && (
                     <div className='space-y-4 p-4 bg-secondary/50 rounded-lg'>
                       <div className='space-y-2'>
                         <Label htmlFor='rating'>Your Rating</Label>
@@ -168,8 +191,13 @@ export function MovieDetailsModal({
                               key={value}
                               type='button'
                               onClick={() => {
-                                setRating(value);
-                                handleSaveFavorite();
+                                updateFavorite((prev) =>
+                                  prev.map((movie) =>
+                                    movie.id === movieId
+                                      ? { ...movie, rating: value }
+                                      : movie
+                                  )
+                                );
                               }}
                               className='focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded'
                             >
@@ -190,7 +218,15 @@ export function MovieDetailsModal({
                         <Textarea
                           id='note'
                           value={note}
-                          onChange={(e) => setNote(e.target.value)}
+                          onChange={(e) => {
+                            updateFavorite((prev) =>
+                              prev.map((movie) =>
+                                movie.id === movieId
+                                  ? { ...movie, note: e.target.value }
+                                  : movie
+                              )
+                            );
+                          }}
                           onBlur={handleSaveFavorite}
                           placeholder='Add your thoughts about this movie...'
                           className='min-h-[100px]'

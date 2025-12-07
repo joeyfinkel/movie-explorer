@@ -1,13 +1,17 @@
 'use client';
 
-import type { Movie } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  addFavorite,
+  isFavorite as isMovieFavorite,
+  removeFavorite,
+} from '@/lib/favorites';
+import type { Movie } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import { Star } from 'lucide-react';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
-import { addFavorite, getFavorite, removeFavorite } from '@/lib/favorites';
-import { useDeferredValue, useState } from 'react';
+import { useState } from 'react';
 
 interface MovieCardProps {
   movie: Movie;
@@ -20,25 +24,27 @@ export function MovieCard({
   onClick,
   onFavoriteChange,
 }: MovieCardProps) {
-  const favorite = getFavorite(movie.id);
-  const [isFavorite, setIsFavorite] = useState(favorite?.id === movie.id);
-
+  const [isFavorite, setIsFavorite] = useState(isMovieFavorite(movie.id));
   const posterUrl = movie.poster_path
     ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
     : '/abstract-movie-poster.png';
-
   const year = movie.release_date
     ? new Date(movie.release_date).getFullYear()
     : 'N/A';
 
   function toggleFavorite() {
     if (isFavorite) {
-      setIsFavorite(false);
       removeFavorite(movie.id);
+      setIsFavorite(false);
       onFavoriteChange({ id: movie.id, isFavorite: false });
     } else {
+      addFavorite({
+        addedAt: Date.now(),
+        id: movie.id,
+        note: '',
+        rating: 3,
+      });
       setIsFavorite(true);
-      addFavorite(movie.id);
       onFavoriteChange({ id: movie.id, isFavorite: true });
     }
   }
@@ -69,7 +75,7 @@ export function MovieCard({
             <Star
               className={cn(
                 'w-4 h-4 text-white',
-                isFavorite && 'fill-amber-400 text-amber-400'
+                isMovieFavorite(movie.id) && 'fill-amber-400 text-amber-400'
               )}
             />
           </Button>

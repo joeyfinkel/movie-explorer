@@ -1,6 +1,8 @@
+import { Store } from '@tanstack/react-store';
 import type { FavoriteMovie } from './types';
 
 export const FAVORITES_KEY = 'movie-explorer-favorites';
+export const favoritesStore = new Store(getFavorites());
 
 export function getFavorites(): FavoriteMovie[] {
   if (typeof window === 'undefined') return [];
@@ -13,52 +15,56 @@ export function getFavorites(): FavoriteMovie[] {
   }
 }
 
-export function saveFavorites(favorites: FavoriteMovie[]): void {
+export function saveFavorites(): void {
   if (typeof window === 'undefined') return;
 
   try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favoritesStore.state));
   } catch (error) {
     console.error('Failed to save favorites:', error);
   }
 }
 
-export function addFavorite(id: number, rating = 3, note = '') {
-  const favorites = getFavorites();
-  const existing = favorites.find((value) => value.id === id);
+export function addFavorite(movie: FavoriteMovie) {
+  favoritesStore.setState((prev) => {
+    const isSameMovie = prev.some(({ id }) => id === movie.id);
 
-  if (existing) {
-    // Update existing favorite
-    existing.rating = rating;
-    existing.note = note;
-  } else {
-    // Add new favorite
-    favorites.push({
-      id,
-      rating,
-      note,
-      addedAt: Date.now(),
-    });
-  }
+    if (!isSameMovie) {
+      return [...prev, movie];
+    }
 
-  saveFavorites(favorites);
+    return prev;
+  });
+
+  saveFavorites();
 }
 
-export function removeFavorite(movieId: number) {
-  const favorites = getFavorites();
-  const filtered = favorites.filter((value) => value.id !== movieId);
+export function removeFavorite(id: number) {
+  favoritesStore.setState((prev) => prev.filter((value) => value.id !== id));
 
-  saveFavorites(filtered);
+  saveFavorites();
 }
 
-export function isFavorite(movieId: number): boolean {
-  const favorites = getFavorites();
+export function updateFavorite(
+  updater: FavoriteMovie[] | ((prev: FavoriteMovie[]) => FavoriteMovie[])
+) {
+  favoritesStore.setState((prev) => {
+    const next =
+      typeof updater === 'function'
+        ? (updater as (prev: FavoriteMovie[]) => FavoriteMovie[])(prev)
+        : updater;
 
-  return favorites.some((value) => value.id === movieId);
+    // Deduplicate by `id` — the later one wins
+    const deduped = Array.from(
+      new Map(next.map((movie) => [movie.id, movie])).values()
+    );
+
+    return deduped;
+  });
+
+  saveFavorites();
 }
 
-export function getFavorite(movieId: number): FavoriteMovie | undefined {
-  const favorites = getFavorites();
-
-  return favorites.find((value) => value.id === movieId);
+export function isFavorite(id: number): boolean {
+  return favoritesStore.state.some((value) => value.id === id);
 }
