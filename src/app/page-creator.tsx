@@ -1,4 +1,4 @@
-'use client'
+'use client';
 
 import { MovieDetailsModal } from '@/components/movie-details';
 import { Button } from '@/components/ui/button';
@@ -59,7 +59,9 @@ export function PageCreator({
 
       <MovieDetailsModal
         movieId={movieId}
-        isFavorite={path === '/favorites'}
+        isFavorite={
+          path === '/favorites' || favorites.some(({ id }) => id === movieId)
+        }
         isOpen={movieId !== null}
         onClose={onModalClose}
         onFavoriteChange={onFavoriteChange}
