@@ -1,16 +1,20 @@
 'use client';
 
+import { Loading } from '@/components/loading';
 import { MovieCard } from '@/components/movie-card';
+import { SearchBar } from '@/components/search-bar';
 import { useDebounce } from '@/hooks/use-debounce';
 import { addFavorite, removeFavorite } from '@/lib/favorites';
 import type { SearchResponse } from '@/lib/types';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Film } from 'lucide-react';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
-import React, { useEffect, useState, type ComponentPropsWithRef } from 'react';
+import React, {
+  useEffect,
+  useRef,
+  type ComponentPropsWithRef
+} from 'react';
 import { PageCreator } from './page-creator';
-import { Loading } from '@/components/loading';
-import { SearchBar } from '@/components/search-bar';
 
 function onFavoriteChange(
   options: Parameters<
@@ -32,14 +36,23 @@ function onFavoriteChange(
 }
 
 export default function HomePage() {
-  const [{ id, movie }, setParams] = useQueryStates({
-    movie: parseAsString.withDefault(''),
+  const [{ id, query }, setParams] = useQueryStates({
+    query: parseAsString.withDefault(''),
     id: parseAsInteger,
   });
 
-  const debouncedQuery = useDebounce(movie);
+  const debouncedQuery = useDebounce(query);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  const { data, isLoading, error, status } = useInfiniteQuery({
+  const {
+    data,
+    isLoading,
+    error,
+    status,
+    fetchNextPage,
+    isFetchingNextPage,
+    hasNextPage,
+  } = useInfiniteQuery({
     queryKey: ['movies', debouncedQuery],
     queryFn: async ({ pageParam }) => {
       if (!debouncedQuery.trim()) {
@@ -61,8 +74,8 @@ export default function HomePage() {
       return data;
     },
     enabled: debouncedQuery.length > 0,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
-      if (Array.isArray(lastPage) && lastPage.length === 0) {
+    getNextPageParam: ({ results }, _allPages, lastPageParam) => {
+      if (results.length === 0) {
         return undefined;
       }
 
@@ -86,10 +99,35 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    if (movie === '') {
+    if (query === '') {
       setParams((p) => ({ ...p, id: null }));
     }
-  }, [movie, setParams]);
+  }, [query, setParams]);
+
+  useEffect(() => {
+    if (!hasNextPage || !loadMoreRef.current) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const target = entries[0];
+
+        if (target.isIntersecting && hasNextPage) {
+          fetchNextPage();
+        }
+      },
+      {
+        threshold: 0.5,
+      }
+    );
+
+    const ref = loadMoreRef.current;
+
+    observer.observe(ref);
+
+    return () => observer.unobserve(ref);
+  }, [fetchNextPage, hasNextPage]);
 
   return (
     <div className='min-h-screen bg-background'>
@@ -100,9 +138,9 @@ export default function HomePage() {
         onModalClose={() => setParams((p) => ({ ...p, id: null }))}
       >
         <SearchBar
-          value={movie}
+          value={query}
           onChange={(value) =>
-            setParams((params) => ({ ...params, movie: value }))
+            setParams((params) => ({ ...params, query: value }))
           }
         />
         {isLoading && <Loading />}
@@ -115,7 +153,7 @@ export default function HomePage() {
           </div>
         )}
 
-        {movie === '' && (
+        {query === '' && (
           <div className='text-center py-12'>
             <Film className='w-16 h-16 mx-auto mb-4 text-muted-foreground' />
             <h2 className='text-xl font-semibold mb-2'>Search for Movies</h2>
@@ -146,6 +184,19 @@ export default function HomePage() {
               ))}
             </React.Fragment>
           ))}
+        </div>
+
+        <div
+          ref={loadMoreRef}
+          className='h-10 flex justify-center items-center'
+        >
+          {isFetchingNextPage ? (
+            <span>Loading more...</span>
+          ) : hasNextPage ? (
+            <span>Scroll for more</span>
+          ) : (
+            <span>No more results</span>
+          )}
         </div>
       </PageCreator>
     </div>
