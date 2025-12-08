@@ -19,7 +19,7 @@ pnpm install
 ```
 
 ### 2️⃣ Configure environment variables
-Create a `.env.local` file in the project root with your TMDB (or similar) API key:
+Create a `.env` file in the project root with your TMDB (or similar) API key:
 
 ```bash
 TMDB_API_KEY=your_api_key_here
@@ -42,7 +42,7 @@ pnpm build && pnpm start
 
 ## 🌐 Hosted App
 Access the deployed version here:
-👉 [https://movie-explorer-demo.vercel.app](https://movie-explorer-demo.vercel.app)
+👉 [https://movie-explorer-zeta-sand.vercel.app/](https://movie-explorer-zeta-sand.vercel.app/)
 
 ---
 
