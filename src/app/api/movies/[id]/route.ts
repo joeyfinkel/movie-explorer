@@ -1,7 +1,6 @@
+import { TMDB_ACCESS_TOKEN, TMDB_BASE_URL } from '@/lib/tmdb';
 import { type NextRequest, NextResponse } from 'next/server';
 
-const TMDB_ACCESS_TOKEN = process.env.TMDB_ACCESS_TOKEN;
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 
 export async function GET(
   request: NextRequest,

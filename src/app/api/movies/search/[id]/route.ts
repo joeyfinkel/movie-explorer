@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: number } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   if (!TMDB_ACCESS_TOKEN) {
     return NextResponse.json(
@@ -12,7 +12,7 @@ export async function GET(
     );
   }
 
-  const { id } = params;
+  const { id } = await params;
 
   try {
     const url = `${TMDB_BASE_URL}/movie/${encodeURIComponent(id)}`;

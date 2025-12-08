@@ -23,6 +23,7 @@ Create a `.env.local` file in the project root with your TMDB (or similar) API k
 
 ```bash
 TMDB_API_KEY=your_api_key_here
+TMDB_ACCESS_TOKEN=your_access_token_here
 ```
 
 ### 3️⃣ Run the development server

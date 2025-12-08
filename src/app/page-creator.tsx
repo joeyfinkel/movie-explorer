@@ -1,3 +1,5 @@
+'use client'
+
 import { MovieDetailsModal } from '@/components/movie-details';
 import { Button } from '@/components/ui/button';
 import { favoritesStore } from '@/lib/favorites';
@@ -8,7 +10,6 @@ import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
 type PageProps = {
-  value: 'favorites' | 'search';
   children: ReactNode;
   movieId: number | null;
   onModalClose: () => void;
@@ -16,8 +17,6 @@ type PageProps = {
 };
 
 export function PageCreator({
-  value,
-
   movieId,
   children,
   onFavoriteChange,

@@ -27,7 +27,7 @@ export function MovieCard({
   const [isFavorite, setIsFavorite] = useState(isMovieFavorite(movie.id));
   const posterUrl = movie.poster_path
     ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-    : '/abstract-movie-poster.png';
+    : undefined;
   const year = movie.release_date
     ? new Date(movie.release_date).getFullYear()
     : 'N/A';
@@ -57,8 +57,8 @@ export function MovieCard({
       <CardContent className='p-0'>
         <div className='relative aspect-2/3 overflow-hidden bg-muted'>
           <Image
-            src={posterUrl || '/placeholder.svg'}
-            alt={movie.title}
+            src={posterUrl || '/globe.svg'}
+            alt={movie.title ?? 'movie'}
             fill
             className='object-cover group-hover:scale-105 transition-transform duration-300'
             sizes='(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw'
